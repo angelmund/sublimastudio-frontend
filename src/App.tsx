@@ -6,6 +6,7 @@ import Inicio from '@/pages/Inicio';
 import Articulos from '@/pages/Articulos';
 import ArticuloDetalle from '@/pages/ArticuloDetalle';
 import SobreNosotros from '@/pages/SobreNosotros';
+import CatalogoDisenos from '@/pages/CatalogoDisenos3D'
 import Personalizar from '@/pages/Personalizador';
 import Contacto from '@/pages/Contacto';
 import NoEncontrado from '@/pages/NoEncontrado';
@@ -55,6 +56,7 @@ function AppContent() {
           <Route path="/articulo/:slug" element={<ArticuloDetalle />} />
           <Route path="/sobre-nosotros" element={<SobreNosotros />} />
           <Route path="/personalizar" element={<Personalizar />} />
+          <Route path="/catalogo-disenos" element={<CatalogoDisenos />} />
           <Route path="/contacto" element={<Contacto />} />
           <Route path="/verify-email" element={<VerifyEmail />} />
 

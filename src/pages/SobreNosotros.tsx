@@ -102,9 +102,6 @@ export default function SobreNosotros() {
           <div className="absolute right-0 bottom-0 h-80 w-80 rounded-full bg-flame-400/10 blur-3xl" />
         </div>
         <div className="container-page relative py-24 text-center">
-          <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-1.5 text-sm font-medium text-flame-300 backdrop-blur-sm">
-            <Sparkles className="h-4 w-4" /> Sobre Nosotros
-          </span>
           <h1 className="mx-auto mt-6 max-w-3xl text-4xl font-extrabold leading-tight sm:text-5xl">
             Damos vida a tus ideas con{' '}
             <span className="bg-gradient-to-r from-flame-400 to-flame-600 bg-clip-text text-transparent">

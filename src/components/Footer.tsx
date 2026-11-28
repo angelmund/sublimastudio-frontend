@@ -49,7 +49,7 @@ export function Footer() {
         </div>
 
         <div className="mt-10 border-t border-ink-800 pt-6 text-center text-xs text-ink-500">
-          © {new Date().getFullYear()} SublimaStudio. Todos los derechos reservados.
+          © {new Date().getFullYear()} ExpresiónSublime. Todos los derechos reservados.
         </div>
       </div>
     </footer>

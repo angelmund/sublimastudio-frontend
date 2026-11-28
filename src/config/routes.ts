@@ -13,6 +13,7 @@ export const ROUTES = {
   articuloDetalle: (slug: string) => `/articulos/${slug}`,
   contacto: '/contacto',
   sobreNosotros: '/sobre-nosotros',
+  catalogoDisenos: '/catalogo-disenos',
   noEncontrado: '/404',
 
   // ---------- Auth ----------
