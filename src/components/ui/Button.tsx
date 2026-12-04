@@ -41,7 +41,7 @@ export default function Button({
         inline-flex items-center justify-center rounded-xl font-semibold
         transition-colors
         focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2
-        cursor-pointer
+        cursor-pointer disabled:opacity-50 disabled:pointer-events-none
         ${variants[variant]} ${sizes[size]} ${className}
       `}
       {...rest}

@@ -19,10 +19,16 @@ export interface FiltrosDiseno {
 
 function normalizarDiseno(d: any): Diseno {
   const rawImg = d.imagen_url || d.imagen;
+  const baseUrl = (
+    api.defaults.baseURL ||
+    import.meta.env.VITE_API_URL ||
+    'http://127.0.0.1:8000'
+  ).replace(/\/$/, '');
+
   const imagenUrl = rawImg
     ? rawImg.startsWith('http')
       ? rawImg
-      : `${api.defaults.baseURL}/storage/${rawImg.replace(/^\/?(storage\/)?/, '')}`
+      : `${baseUrl}/storage/${rawImg.replace(/^\/?(storage\/)?/, '')}`
     : '';
 
   return {

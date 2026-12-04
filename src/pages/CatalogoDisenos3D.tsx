@@ -1,63 +1,71 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Calendar, Sparkles, Check, Layers, ShoppingBag } from 'lucide-react';
-import {
-  getTemporadas,
-  getDisenos,
-  type Diseno,
-  type Temporada,
-} from '@/lib/api';
-
-interface OpcionProducto {
-  id: string;
-  nombre: string;
-  categoriaId: number;
-}
-
-const PRODUCTOS_3D: OpcionProducto[] = [
-  { id: 'taza-11oz', nombre: 'Taza 11oz', categoriaId: 1 },
-  { id: 'termo-20oz', nombre: 'Termo 20oz', categoriaId: 2 },
-  { id: 'lamina-aluminio', nombre: 'Lámina Aluminio', categoriaId: 3 },
-];
+import { useNavigate } from 'react-router-dom';
+import { Calendar, Check, Layers, ShoppingBag } from 'lucide-react';
+import { getTemporadas, getDisenos, type Diseno, type Temporada } from '@/lib/api';
+import { getArticulos3D, type Articulo3D } from '@/lib/api/articulos3d';
+import Button from '@/components/ui/Button';
 
 export default function CatalogoDisenos3D() {
-  const [productoActivo, setProductoActivo] = useState<OpcionProducto>(PRODUCTOS_3D[0]);
+  const navigate = useNavigate();
+
+  const [articulos, setArticulos] = useState<Articulo3D[]>([]);
+  const [articuloActivo, setArticuloActivo] = useState<Articulo3D | null>(null);
   const [temporadas, setTemporadas] = useState<Temporada[]>([]);
   const [temporadaActiva, setTemporadaActiva] = useState<string>('todas');
   const [disenos, setDisenos] = useState<Diseno[]>([]);
   const [disenoElegido, setDisenoElegido] = useState<Diseno | null>(null);
-  const [cargando, setCargando] = useState(true);
+  const [cargandoInicial, setCargandoInicial] = useState(true);
+  const [cargandoDisenos, setCargandoDisenos] = useState(false);
 
+  // 1. Cargar artículos 3D y temporadas al montar
   useEffect(() => {
+    let montado = true;
+    (async () => {
+      try {
+        setCargandoInicial(true);
+        const [resArts, resTemps] = await Promise.all([
+          getArticulos3D(),
+          getTemporadas(),
+        ]);
+        if (!montado) return;
+        setArticulos(resArts);
+        setArticuloActivo(resArts[0] ?? null);
+        setTemporadas(resTemps);
+      } catch (err) {
+        console.error('Error inicializando catálogo 3D:', err);
+      } finally {
+        if (montado) setCargandoInicial(false);
+      }
+    })();
+    return () => { montado = false; };
+  }, []);
+
+  // 2. Cargar diseños cada vez que cambia el artículo (su categoria_id real)
+  useEffect(() => {
+    if (!articuloActivo) return;
     let montado = true;
 
     (async () => {
       try {
-        setCargando(true);
-        const [resTemps, resDisenos] = await Promise.all([
-          getTemporadas(),
-          getDisenos({ categoria_id: productoActivo.categoriaId }),
-        ]);
-
+        setCargandoDisenos(true);
+        const resDisenos = await getDisenos({
+          categoria_id: articuloActivo.categoria_id,
+        });
         if (!montado) return;
-
-        setTemporadas(resTemps);
         setDisenos(resDisenos);
         setDisenoElegido(resDisenos[0] ?? null);
       } catch (err) {
-        console.error('Error cargando catálogo:', err);
+        console.error('Error cargando diseños:', err);
       } finally {
-        if (montado) setCargando(false);
+        if (montado) setCargandoDisenos(false);
       }
     })();
 
-    return () => {
-      montado = false;
-    };
-  }, [productoActivo]);
+    return () => { montado = false; };
+  }, [articuloActivo]);
 
   const disenosFiltrados = useMemo(() => {
     if (temporadaActiva === 'todas') return disenos;
-
     return disenos.filter(
       (d) =>
         d.temporada_slug === temporadaActiva ||
@@ -65,7 +73,6 @@ export default function CatalogoDisenos3D() {
     );
   }, [disenos, temporadaActiva]);
 
-  // Mantener la selección coherente cuando cambia el filtro de temporada
   useEffect(() => {
     if (!disenosFiltrados.length) {
       setDisenoElegido(null);
@@ -80,6 +87,11 @@ export default function CatalogoDisenos3D() {
     }
   }, [disenosFiltrados, disenoElegido]);
 
+  const handleUsarDiseno = () => {
+    if (!articuloActivo || !disenoElegido) return;
+    navigate(`/personalizar?articulo_id=${articuloActivo.id}&diseno_id=${disenoElegido.id}`);
+  };
+
   return (
     <div className="container-page py-10">
       {/* Encabezado */}
@@ -93,25 +105,25 @@ export default function CatalogoDisenos3D() {
           </p>
         </div>
 
-        {/* Selector de artículo 3D (3 columnas) */}
-        <div className="grid grid-cols-3 gap-2 rounded-2xl bg-ink-100/80 p-1.5">
-          {PRODUCTOS_3D.map((prod) => {
-            const activa = productoActivo.id === prod.id;
+        {/* Selector dinámico desde tabla `articulos` */}
+        <div className="flex flex-wrap gap-2 rounded-2xl bg-ink-100/80 p-1.5">
+          {articulos.map((art) => {
+            const activa = articuloActivo?.id === art.id;
             return (
               <button
-                key={prod.id}
+                key={art.id}
                 type="button"
                 onClick={() => {
-                  setProductoActivo(prod);
+                  setArticuloActivo(art);
                   setTemporadaActiva('todas');
                 }}
-                className={`rounded-xl px-3 py-2 text-xs font-semibold transition-all ${
+                className={`rounded-xl px-3.5 py-2 text-xs font-semibold transition-all ${
                   activa
                     ? 'bg-white text-ink-900 shadow-sm'
                     : 'text-ink-600 hover:text-ink-900'
                 }`}
               >
-                {prod.nombre}
+                {art.nombre}
               </button>
             );
           })}
@@ -160,38 +172,30 @@ export default function CatalogoDisenos3D() {
         </div>
       </div>
 
-      {/* Cuerpo principal: Visor 3D (izq) + Galería de Diseños (der) */}
+      {/* Visor 3D + Galería */}
       <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-12">
-        {/* Columna Visor 3D */}
         <div className="lg:col-span-6">
           <div className="sticky top-24 rounded-3xl border border-ink-100 bg-white p-5 shadow-sm">
             <div className="mb-3 flex items-center justify-between">
               <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-700">
                 <Layers className="h-4 w-4 text-flame-600" />
-                {productoActivo.nombre}
+                {articuloActivo?.nombre ?? 'Cargando...'}
               </span>
-              {disenoElegido && (
-                <span className="rounded-full bg-ink-100 px-3 py-1 text-xs font-medium text-ink-700">
-                  {disenoElegido.nombre}
+              {articuloActivo && (
+                <span className="text-xs font-bold text-flame-600">
+                  ${articuloActivo.precio_final.toFixed(2)} MXN
                 </span>
               )}
             </div>
 
-            {/* Aquí conectas tu componente <VisorProducto3D modelo={productoActivo.id} texturaUrl={disenoElegido?.imagen_url ?? null} /> */}
+            {/* Aquí conectas tu <VisorProducto3D modelo={articuloActivo?.modelo_3d} texturaUrl={disenoElegido?.imagen_url ?? null} /> */}
             <div className="flex aspect-square w-full flex-col items-center justify-center rounded-2xl bg-gradient-to-b from-ink-50 to-ink-100/60 p-6 text-center">
               {disenoElegido ? (
-                <>
-                  <img
-                    src={disenoElegido.imagen_url}
-                    alt={disenoElegido.nombre}
-                    className="h-44 w-44 rounded-2xl object-cover shadow-md ring-4 ring-white"
-                  />
-                  <p className="mt-4 text-xs text-ink-500">
-                    Conecta aquí tu{' '}
-                    <code className="font-mono text-ink-700">&lt;VisorProducto3D /&gt;</code>{' '}
-                    pasando <code className="font-mono text-flame-600">texturaUrl</code>
-                  </p>
-                </>
+                <img
+                  src={disenoElegido.imagen_url}
+                  alt={disenoElegido.nombre}
+                  className="h-44 w-44 rounded-2xl object-cover shadow-md ring-4 ring-white"
+                />
               ) : (
                 <p className="text-sm text-ink-500">
                   Selecciona un diseño para previsualizarlo.
@@ -205,19 +209,20 @@ export default function CatalogoDisenos3D() {
                   ? `Colección: ${disenoElegido.temporada_nombre}`
                   : 'Diseño de catálogo general'}
               </div>
-              <button
-                type="button"
-                disabled={!disenoElegido}
-                className="btn-primary inline-flex items-center gap-2 disabled:opacity-50"
+              <Button
+                variant="primary"
+                size="md"
+                icon={<ShoppingBag className="h-4 w-4" />}
+                disabled={!disenoElegido || !articuloActivo}
+                onClick={handleUsarDiseno}
               >
-                <ShoppingBag className="h-4 w-4" />
                 Usar este diseño
-              </button>
+              </Button>
             </div>
           </div>
         </div>
 
-        {/* Columna Galería de Diseños */}
+        {/* Galería */}
         <div className="lg:col-span-6">
           <div className="rounded-3xl border border-ink-100 bg-white p-5 shadow-sm">
             <div className="mb-4 flex items-center justify-between">
@@ -226,18 +231,15 @@ export default function CatalogoDisenos3D() {
               </h2>
             </div>
 
-            {cargando ? (
+            {cargandoInicial || cargandoDisenos ? (
               <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
                 {[...Array(6)].map((_, i) => (
-                  <div
-                    key={i}
-                    className="aspect-square animate-pulse rounded-2xl bg-ink-100"
-                  />
+                  <div key={i} className="aspect-square animate-pulse rounded-2xl bg-ink-100" />
                 ))}
               </div>
             ) : disenosFiltrados.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-ink-200 p-10 text-center text-sm text-ink-500">
-                No hay diseños cargados para esta temporada en {productoActivo.nombre}.
+                No hay diseños cargados para esta temporada en {articuloActivo?.nombre}.
               </div>
             ) : (
               <div className="grid max-h-[540px] grid-cols-2 gap-4 overflow-y-auto pr-1 sm:grid-cols-3">
