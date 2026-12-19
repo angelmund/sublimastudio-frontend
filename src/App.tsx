@@ -29,6 +29,7 @@ import ResetPassword from '@/pages/auth/ResetPassword';
 import { AuthProvider } from '@/context/AuthContext';
 import { ToastProvider } from '@/context/ToastContext';
 import ToastContainer from '@/components/ui/ToastContainer';
+import SubirDisenos from '@/pages/admin/SubirDisenos';
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -85,7 +86,8 @@ function AppContent() {
                     <Route path="estatus-ventas" element={<AdminEstatus_venta />} />
                     <Route path="usuarios" element={<AdminUsuarios />} />
                     <Route path="pedidos" element={<div className="p-6 text-xl font-bold">Gestión de Pedidos</div>}/>
-                    </Route>
+                    <Route path="disenos" element={<SubirDisenos />} />
+                  </Route>
 
                   </Route>
               </Route>

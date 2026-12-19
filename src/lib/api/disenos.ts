@@ -17,6 +17,23 @@ export interface FiltrosDiseno {
   temporada?: string;
 }
 
+export interface ArchivoSubidaItem {
+  file: File;
+  nombre: string;
+}
+
+export interface SubirDisenosBulkPayload {
+  categoriaId: number | string;
+  temporadaId?: number | string | null;
+  items: ArchivoSubidaItem[];
+}
+
+export interface SubirDisenosBulkResponse {
+  status: string;
+  message: string;
+  data: Diseno[];
+}
+
 function normalizarDiseno(d: any): Diseno {
   const rawImg = d.imagen_url || d.imagen;
   const baseUrl = (
@@ -75,8 +92,44 @@ export async function crearDiseno(formData: FormData): Promise<any> {
   });
   return data;
 }
-
+export async function actualizarDiseno(id: number, formData: FormData): Promise<Diseno> {
+  const { data } = await api.post(`/api/v1/admin/disenos/${id}`, formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  });
+  return normalizarDiseno(data.diseno ?? data);
+}
 export async function eliminarDiseno(id: number): Promise<boolean> {
   await api.delete(`/api/v1/admin/disenos/${id}`);
   return true;
+}
+
+export async function subirDisenosBulk({
+  categoriaId,
+  temporadaId,
+  items,
+}: SubirDisenosBulkPayload): Promise<SubirDisenosBulkResponse> {
+  const formData = new FormData();
+  formData.append('categoria_id', String(categoriaId));
+
+  if (temporadaId) {
+    formData.append('temporada_id', String(temporadaId));
+  }
+
+  items.forEach((item, index) => {
+    formData.append('imagenes[]', item.file);
+    formData.append(`nombres[${index}]`, item.nombre.trim());
+  });
+
+  const { data } = await api.post(
+    '/api/v1/admin/disenos/bulk',
+    formData,
+    {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    }
+  );
+
+  return {
+    ...data,
+    data: Array.isArray(data.data) ? data.data.map(normalizarDiseno) : [],
+  };
 }

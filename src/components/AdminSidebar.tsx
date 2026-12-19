@@ -10,6 +10,7 @@ import {
   LayoutDashboard,
   ExternalLink,
   LogOut,
+  Images,
   UsersRound,
   X,
   ChevronsLeft,
@@ -24,6 +25,7 @@ const MENU_ITEMS = [
   // --- Rutas de Administrador ---
   { to: '/admin',             label: 'Dashboard',  icon: LayoutDashboard, roles: ['admin'] },
   { to: '/admin/productos',   label: 'Productos',  icon: Package,         roles: ['admin'] },
+  { to: '/admin/disenos',     label: 'Diseños',    icon: Images,          roles: ['admin'] },
   { to: '/admin/categorias',  label: 'Categorías', icon: FolderTree,      roles: ['admin'] },
   { to: '/admin/pedidos',     label: 'Pedidos',    icon: ShoppingCart,     roles: ['admin', 'vendedor'] }, // Ejemplo de multi-rol
   { to: '/admin/estatus-ventas',     label: 'Estatus de Ventas',    icon: ChartBar,     roles: ['admin'] }, // Ejemplo de multi-rol
