@@ -1,6 +1,6 @@
 import { useState, FormEvent } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { register } from '@/lib/api/auth'; 
+import { register } from '@/lib/api/auth';
 import { useToast } from '@/context/ToastContext';
 import axios from 'axios';
 
@@ -9,23 +9,22 @@ export default function Register() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [passwordConfirmation, setPasswordConfirmation] = useState('');
-  
-  // const [error, showToast] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-    const { showToast } = useToast();
+
+  const { showToast } = useToast();
   const navigate = useNavigate();
 
   const validarFormulario = (): boolean => {
     if (name.trim().length < 3) {
-      showToast('El nombre debe tener al menos 3 caracteres.');
+      showToast('El nombre debe tener al menos 3 caracteres.', 'error');
       return false;
     }
     if (password.length < 8) {
-      showToast('La contraseña debe tener al menos 8 caracteres.');
+      showToast('La contraseña debe tener al menos 8 caracteres.', 'error');
       return false;
     }
     if (password !== passwordConfirmation) {
-      showToast('Las contraseñas no coinciden.');
+      showToast('Las contraseñas no coinciden.', 'error');
       return false;
     }
     return true;
@@ -33,31 +32,27 @@ export default function Register() {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    showToast(null);
 
     if (!validarFormulario()) return;
 
     setLoading(true);
     try {
-      // Laravel Breeze crea la cuenta y automáticamente inicia la sesión (crea la cookie)
       await register({
         name,
         email,
         password,
         password_confirmation: passwordConfirmation,
       });
-      
-      // Al registrarse, Laravel normalmente exige verificar el correo si lo tienes configurado.
-      // Redirigimos al panel (o a una pantalla de "revisa tu correo")
+
+      showToast('Cuenta creada correctamente.', 'success');
       navigate('/admin/productos');
     } catch (err: any) {
       if (axios.isAxiosError(err) && err.response?.status === 422) {
-        // Laravel devuelve los errores de validación (ej. el correo ya existe)
         const mensajesErrores = err.response.data.errors;
         const primerError = Object.values(mensajesErrores)[0] as string[];
-        showToast(primerError[0] || 'Error al validar los datos.');
+        showToast(primerError[0] || 'Error al validar los datos.', 'error');
       } else {
-         showToast('Ocurrió un error al intentar registrar la cuenta.', 'error');
+        showToast('Ocurrió un error al intentar registrar la cuenta.', 'error');
       }
     } finally {
       setLoading(false);
@@ -67,7 +62,6 @@ export default function Register() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-slate-100 px-4">
       <div className="w-full max-w-md rounded-2xl bg-white p-8 shadow-xl border border-slate-200/80">
-        
         <div className="mb-8 text-center">
           <h1 className="text-2xl font-black tracking-tight text-slate-900">
             Crear Cuenta
@@ -76,12 +70,6 @@ export default function Register() {
             Únete a Expresión Sublime
           </p>
         </div>
-
-        {error && (
-          <div className="mb-6 rounded-lg bg-red-50 p-4 text-sm font-medium text-red-700 border border-red-200/60 transition-all">
-            {error}
-          </div>
-        )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
@@ -155,7 +143,6 @@ export default function Register() {
             Inicia sesión aquí
           </Link>
         </div>
-
       </div>
     </div>
   );
