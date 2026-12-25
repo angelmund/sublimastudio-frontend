@@ -44,7 +44,11 @@ export default function Register() {
         password_confirmation: passwordConfirmation,
       });
 
-      showToast('Cuenta creada correctamente.', 'success');
+      showToast(
+        'Cuenta creada correctamente. Revisa tu correo para verificar tu cuenta.',
+        'success',
+        8000
+      );
       navigate('/admin/productos');
     } catch (err: any) {
       if (axios.isAxiosError(err) && err.response?.status === 422) {

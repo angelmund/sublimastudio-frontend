@@ -2,17 +2,29 @@ import { useEffect } from 'react';
 import { useToast } from '@/context/ToastContext';
 import { CheckCircle, XCircle, X } from 'lucide-react';
 
+interface ToastItemData {
+  id: number;
+  message: string;
+  type: 'success' | 'error';
+  duration?: number;
+}
 
-function ToastItem({ toast, removeToast }: { toast: any; removeToast: (id: string | number) => void }) {
+function ToastItem({
+  toast,
+  removeToast,
+}: {
+  toast: ToastItemData;
+  removeToast: (id: number) => void;
+}) {
+  const duration = toast.duration ?? 5000;
+
   useEffect(() => {
-   
     const timer = setTimeout(() => {
       removeToast(toast.id);
-    }, 5000);
+    }, duration);
 
-    
     return () => clearTimeout(timer);
-  }, [toast.id, removeToast]);
+  }, [toast.id, duration, removeToast]);
 
   return (
     <div
@@ -20,27 +32,31 @@ function ToastItem({ toast, removeToast }: { toast: any; removeToast: (id: strin
         toast.type === 'success' ? 'bg-emerald-600' : 'bg-red-600'
       }`}
     >
-      {toast.type === 'success' ? <CheckCircle className="h-5 w-5 shrink-0" /> : <XCircle className="h-5 w-5 shrink-0" />}
+      {toast.type === 'success' ? (
+        <CheckCircle className="h-5 w-5 shrink-0" />
+      ) : (
+        <XCircle className="h-5 w-5 shrink-0" />
+      )}
       <p className="font-medium text-sm flex-1">{toast.message}</p>
       <button
+        type="button"
         onClick={() => removeToast(toast.id)}
         className="opacity-70 transition-opacity hover:opacity-100 shrink-0 cursor-pointer"
       >
         <X className="h-4 w-4" />
       </button>
 
-      {/* LA BARRITA DE TIEMPO (Progreso) */}
+      {/* Barrita de tiempo sincronizada */}
       <div
         className="absolute bottom-0 left-0 h-1 bg-white/40"
         style={{
-          animation: 'toast-progress 5s linear forwards',
+          animation: `toast-progress ${duration}ms linear forwards`,
         }}
       />
     </div>
   );
 }
 
-// Contenedor principal
 export default function ToastContainer() {
   const { toasts, removeToast } = useToast();
 
@@ -48,7 +64,6 @@ export default function ToastContainer() {
 
   return (
     <>
-      {/* Definimos los Keyframes de CSS aquí para que funcione sin tocar tailwind.config */}
       <style>{`
         @keyframes toast-progress {
           from { width: 100%; }
@@ -56,10 +71,6 @@ export default function ToastContainer() {
         }
       `}</style>
 
-      {/* 
-        CENTRO PERFECTO DE LA PANTALLA: 
-        top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 
-      */}
       <div className="fixed top-1/2 left-1/2 z-[9999] flex -translate-x-1/2 -translate-y-1/2 flex-col gap-2 pointer-events-none w-full max-w-sm px-4">
         {toasts.map((toast) => (
           <ToastItem key={toast.id} toast={toast} removeToast={removeToast} />

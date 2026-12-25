@@ -6,11 +6,12 @@ export interface Toast {
   id: number;
   message: string;
   type: ToastType;
+  duration?: number;
 }
 
 interface ToastContextType {
   toasts: Toast[];
-  showToast: (message: string, type?: ToastType) => void;
+  showToast: (message: string, type?: ToastType, duration?: number) => void;
   removeToast: (id: number) => void;
 }
 
@@ -23,14 +24,13 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     setToasts((prev) => prev.filter((toast) => toast.id !== id));
   }, []);
 
-  const showToast = useCallback((message: string, type: ToastType = 'success') => {
-    const id = Date.now();
-    setToasts((prev) => [...prev, { id, message, type }]);
-
-    setTimeout(() => {
-      removeToast(id);
-    }, 3000);
-  }, [removeToast]);
+  const showToast = useCallback(
+    (message: string, type: ToastType = 'error', duration = 5000) => {
+      const id = Date.now() + Math.random();
+      setToasts((prev) => [...prev, { id, message, type, duration }]);
+    },
+    []
+  );
 
   return (
     <ToastContext.Provider value={{ toasts, showToast, removeToast }}>
