@@ -5,6 +5,8 @@ import { getDashboardStats, DashboardStats } from '@/lib/api/admin';
 import StatsCard from '@/components/StatsCard';
 import { ShoppingBag, Package, FolderTree, UsersRound, AlertTriangle } from 'lucide-react';
 import { ROUTES, adminProductosFiltro } from '@/config/routes';
+import { useToast } from '@/context/ToastContext';
+import { getApiErrorMessage } from '@/lib/api/errorHandler';
 
 export default function AdminDashboard() {
   const navigate = useNavigate();
@@ -14,8 +16,12 @@ export default function AdminDashboard() {
 
   // 1. CORRECCIÓN: Permitimos que 'admin' y 'user' vean el panel
   const tieneAccesoPanel = useMemo(() => {
-    return user?.roles?.some((rol: any) => ['admin', 'user'].includes(rol.name));
+    return Boolean(
+      user?.activo && user?.roles?.some((rol: any) => ['admin', 'user'].includes(rol.name))
+    );
   }, [user]);
+
+  const { showToast } = useToast();
 
   useEffect(() => {
     if (!tieneAccesoPanel) {
@@ -25,9 +31,11 @@ export default function AdminDashboard() {
 
     getDashboardStats()
       .then(setStats)
-      .catch(console.error)
+      .catch((err) => {
+        showToast(getApiErrorMessage(err, 'No se pudieron cargar las estadísticas.'), 'error');
+      })
       .finally(() => setLoading(false));
-  }, [tieneAccesoPanel]);
+  }, [tieneAccesoPanel, showToast]);
 
   // VISTA PARA CLIENTES
   if (!tieneAccesoPanel) {

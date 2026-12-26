@@ -20,6 +20,7 @@ import FormModal from '@/components/ui/FormModal';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import ImageUpload from '@/components/ui/ImageUpload';
 import { useToast } from '@/context/ToastContext';
+import { getApiErrorMessage, getValidationErrors } from '@/lib/api/errorHandler';
 
 export default function AdminCategorias() {
   const [categorias, setCategorias] = useState<Categoria[]>([]);
@@ -53,7 +54,7 @@ export default function AdminCategorias() {
       const cats = await getCategorias();
       setCategorias(cats);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Error al cargar las categorías.');
+      setError(getApiErrorMessage(e, 'Error al cargar las categorías.'));
     } finally {
       setCargando(false);
     }
@@ -124,34 +125,15 @@ export default function AdminCategorias() {
       await cargarDatos();
 
     } catch (err) {
-      if (axios.isAxiosError(err)) {
-        if (err.response?.status === 422) {
-          const erroresLaravel = err.response.data.errors;
-          const nuevosErrores: Record<string, string> = {};
-          Object.keys(erroresLaravel).forEach((campo) => {
-            nuevosErrores[campo] = erroresLaravel[campo][0];
-          });
-          setErroresForm(nuevosErrores);
-          showToast('Por favor corrige los errores resaltados en el formulario.', 'error');
-          return;
-        }
+      const validationErrors = getValidationErrors(err);
 
-        if (err.response?.status === 413) {
-          showToast('La imagen es demasiado pesada. Por favor sube un archivo más pequeño.', 'error');
-          return;
-        }
-
-        if (err.code === 'ERR_NETWORK' || err.message === 'Network Error') {
-          showToast('Error de red: El servidor rechazó la conexión o la imagen excede el límite.', 'error');
-          return;
-        }
-
-        const mensajeBackend = err.response?.data?.message;
-        showToast(mensajeBackend || `Error del servidor (${err.response?.status})`, 'error');
-        
-      } else {
-        showToast(err instanceof Error ? err.message : 'Error interno de la aplicación', 'error');
+      if (Object.keys(validationErrors).length > 0) {
+        setErroresForm(validationErrors);
+        showToast('Por favor corrige los errores resaltados en el formulario.', 'error');
+        return;
       }
+
+      showToast(getApiErrorMessage(err, 'Error al guardar la categoría.'), 'error');
     } finally {
       setGuardando(false);
     }
@@ -166,7 +148,7 @@ export default function AdminCategorias() {
       showToast('Categoría desactivada correctamente', 'success');
       await cargarDatos();
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Error al eliminar la categoría', 'error');
+      showToast(getApiErrorMessage(err, 'Error al eliminar la categoría'), 'error');
     } finally {
       setEliminando(false);
     }
@@ -178,7 +160,7 @@ export default function AdminCategorias() {
       showToast('Categoría reactivada correctamente', 'success');
       await cargarDatos();
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Error al reactivar la categoría', 'error');
+      showToast(getApiErrorMessage(err, 'Error al reactivar la categoría'), 'error');
     }
   }
 

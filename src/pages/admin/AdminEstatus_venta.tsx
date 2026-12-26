@@ -18,6 +18,7 @@ import Input from '@/components/ui/Input';
 import FormModal from '@/components/ui/FormModal';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import { useToast } from '@/context/ToastContext';
+import { getApiErrorMessage, getValidationErrors } from '@/lib/api/errorHandler';
 
 export default function AdminEstatus_venta() {
   const [estatusVentas, setEstatusVentas] = useState<Estatus_venta[]>([]);
@@ -50,7 +51,7 @@ export default function AdminEstatus_venta() {
       const data = await getEstatus_ventas();
       setEstatusVentas(data);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Error al cargar los estatus de venta.');
+      setError(getApiErrorMessage(e, 'Error al cargar los estatus de venta.'));
     } finally {
       setCargando(false);
     }
@@ -102,24 +103,15 @@ export default function AdminEstatus_venta() {
       await cargarDatos();
 
     } catch (err) {
-      if (axios.isAxiosError(err)) {
-        if (err.response?.status === 422) {
-          const erroresLaravel = err.response.data.errors;
-          const nuevosErrores: Record<string, string> = {};
-          Object.keys(erroresLaravel).forEach((campo) => {
-            nuevosErrores[campo] = erroresLaravel[campo][0];
-          });
-          setErroresForm(nuevosErrores);
-          showToast('Por favor corrige los errores resaltados en el formulario.', 'error');
-          return;
-        }
+      const validationErrors = getValidationErrors(err);
 
-        const mensajeBackend = err.response?.data?.message;
-        showToast(mensajeBackend || `Error del servidor (${err.response?.status})`, 'error');
-        
-      } else {
-        showToast(err instanceof Error ? err.message : 'Error interno de la aplicación', 'error');
+      if (Object.keys(validationErrors).length > 0) {
+        setErroresForm(validationErrors);
+        showToast('Por favor corrige los errores resaltados en el formulario.', 'error');
+        return;
       }
+
+      showToast(getApiErrorMessage(err, 'Error al guardar el estatus.'), 'error');
     } finally {
       setGuardando(false);
     }
@@ -134,7 +126,7 @@ export default function AdminEstatus_venta() {
       showToast('Estatus desactivado correctamente', 'success');
       await cargarDatos();
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Error al desactivar', 'error');
+      showToast(getApiErrorMessage(err, 'Error al desactivar el estatus.'), 'error');
     } finally {
       setEliminando(false);
     }
@@ -146,7 +138,7 @@ export default function AdminEstatus_venta() {
       showToast('Estatus reactivado correctamente', 'success');
       await cargarDatos();
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Error al reactivar', 'error');
+      showToast(getApiErrorMessage(err, 'Error al reactivar el estatus.'), 'error');
     }
   }
 

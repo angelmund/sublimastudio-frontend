@@ -1,20 +1,20 @@
 import { useState, FormEvent } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
+import { Eye, EyeOff } from 'lucide-react';
 import { login } from '@/lib/api/auth';
-import axios from 'axios';
-import { useAuth } from '@/context/AuthContext'; 
+import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
+import { getApiErrorMessage } from '@/lib/api/errorHandler';
 
 export default function Login() {
-  const [email, setEmail] = useState(''); 
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+
   const { showToast } = useToast();
-  
   const navigate = useNavigate();
-  // Extraemos la función para recargar al usuario
-  const { checkAuth } = useAuth(); 
+  const { checkAuth } = useAuth();
 
   const validarFormulario = (): boolean => {
     if (!email.includes('@')) {
@@ -30,26 +30,16 @@ export default function Login() {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    setError(null);
 
     if (!validarFormulario()) return;
 
     setLoading(true);
     try {
-      // 1. Iniciar sesión en Laravel
       await login(email, password);
-      
-      // 2. OBLIGATORIO: Forzar al contexto a buscar al usuario recién logueado
       await checkAuth();
-
-      // 3. Redirigir a la ruta base del panel. El Dashboard se encargará del resto.
-      navigate('/admin'); 
-    } catch (err: any) {
-      if (axios.isAxiosError(err) && err.response?.status === 422) {
-         showToast('Correo o contraseña incorrectos. Verifica tus credenciales.', 'error');
-      } else {
-         showToast('Ocurrió un error al intentar conectar con el servidor.', 'error');
-      }
+      navigate('/admin');
+    } catch (err) {
+      showToast(getApiErrorMessage(err, 'Error al iniciar sesión'), 'error');
     } finally {
       setLoading(false);
     }
@@ -67,12 +57,6 @@ export default function Login() {
             Panel de Administración
           </p>
         </div>
-
-        {error && (
-          <div className="mb-6 rounded-lg bg-red-50 p-4 text-sm font-medium text-red-700 border border-red-200/60 transition-all">
-            {error}
-          </div>
-        )}
 
         <form onSubmit={handleSubmit} className="space-y-5">
           <div>
@@ -98,14 +82,28 @@ export default function Login() {
                 ¿Olvidaste tu contraseña?
               </Link>
             </div>
-            <input
-              type="password"
-              required
-              placeholder="••••••••"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 px-4 py-2.5 text-slate-900 shadow-sm transition-all focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
-            />
+            <div className="relative">
+              <input
+                type={showPassword ? 'text' : 'password'}
+                required
+                placeholder="••••••••"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="w-full rounded-lg border border-slate-300 px-4 py-2.5 pr-11 text-slate-900 shadow-sm transition-all focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
+                className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer text-slate-400 transition-colors hover:text-slate-700"
+              >
+                {showPassword ? (
+                  <EyeOff className="h-5 w-5" />
+                ) : (
+                  <Eye className="h-5 w-5" />
+                )}
+              </button>
+            </div>
           </div>
 
           <button

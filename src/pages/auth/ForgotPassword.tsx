@@ -2,7 +2,7 @@ import { useState, FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { requestPasswordReset } from '@/lib/api/auth';
 import { useToast } from '@/context/ToastContext';
-import axios from 'axios';
+import { getApiErrorMessage } from '@/lib/api/errorHandler';
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState('');
@@ -18,12 +18,8 @@ export default function ForgotPassword() {
       await requestPasswordReset(email);
       setSubmitted(true);
       showToast('Enlace enviado. Revisa tu bandeja de entrada.', 'success');
-    } catch (err: any) {
-      if (axios.isAxiosError(err) && err.response?.data?.message) {
-        showToast(err.response.data.message, 'error');
-      } else {
-        showToast('Ocurrió un error al procesar la solicitud.', 'error');
-      }
+    } catch (err) {
+      showToast(getApiErrorMessage(err, 'Error al procesar la solicitud.'), 'error');
     } finally {
       setLoading(false);
     }

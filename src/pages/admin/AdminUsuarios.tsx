@@ -19,6 +19,7 @@ import Button from '@/components/ui/Button';
 import Field from '@/components/ui/Field';
 import Input from '@/components/ui/Input';
 import { useToast } from '@/context/ToastContext';
+import { getApiErrorMessage, getValidationErrors } from '@/lib/api/errorHandler';
 
 export default function AdminUsuarios() {
   const { user: currentUser } = useAuth();
@@ -58,7 +59,7 @@ export default function AdminUsuarios() {
       const data = await getUsuariosAdmin();
       setUsuarios(data);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Error al cargar los usuarios.');
+      setError(getApiErrorMessage(e, 'Error al cargar los usuarios.'));
     } finally {
       setCargando(false);
     }
@@ -117,17 +118,15 @@ export default function AdminUsuarios() {
       await cargarUsuarios();
 
     } catch (err) {
-      if (axios.isAxiosError(err) && err.response?.status === 422) {
-        const erroresLaravel = err.response.data.errors;
-        const nuevosErrores: Record<string, string> = {};
-        Object.keys(erroresLaravel).forEach((campo) => {
-          nuevosErrores[campo] = erroresLaravel[campo][0];
-        });
-        setErroresForm(nuevosErrores);
+      const validationErrors = getValidationErrors(err);
+
+      if (Object.keys(validationErrors).length > 0) {
+        setErroresForm(validationErrors);
         showToast('Verifica los datos del formulario.', 'error');
-      } else {
-        showToast('Error al guardar el usuario.', 'error');
+        return;
       }
+
+      showToast(getApiErrorMessage(err, 'Error al guardar el usuario.'), 'error');
     } finally {
       setGuardando(false);
     }
@@ -142,7 +141,7 @@ export default function AdminUsuarios() {
       setUsuarioCambiarRol(null);
       await cargarUsuarios();
     } catch (err) {
-      showToast('No se pudo cambiar el rol.', 'error');
+      showToast(getApiErrorMessage(err, 'No se pudo cambiar el rol.'), 'error');
     } finally {
       setProcesando(false);
     }
@@ -157,7 +156,7 @@ export default function AdminUsuarios() {
       setUsuarioEliminar(null);
       await cargarUsuarios();
     } catch (err) {
-      showToast('Error al desactivar usuario', 'error');
+      showToast(getApiErrorMessage(err, 'Error al desactivar usuario'), 'error');
     } finally {
       setProcesando(false);
     }

@@ -1,14 +1,17 @@
 import { useState, FormEvent } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
+import { Eye, EyeOff } from 'lucide-react';
 import { register } from '@/lib/api/auth';
 import { useToast } from '@/context/ToastContext';
-import axios from 'axios';
+import { getApiErrorMessage, getValidationErrors } from '@/lib/api/errorHandler';
 
 export default function Register() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [passwordConfirmation, setPasswordConfirmation] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [loading, setLoading] = useState(false);
 
   const { showToast } = useToast();
@@ -50,14 +53,16 @@ export default function Register() {
         8000
       );
       navigate('/admin/productos');
-    } catch (err: any) {
-      if (axios.isAxiosError(err) && err.response?.status === 422) {
-        const mensajesErrores = err.response.data.errors;
-        const primerError = Object.values(mensajesErrores)[0] as string[];
-        showToast(primerError[0] || 'Error al validar los datos.', 'error');
-      } else {
-        showToast('Ocurrió un error al intentar registrar la cuenta.', 'error');
+    } catch (err) {
+      const validationErrors = getValidationErrors(err);
+      const primerError = Object.values(validationErrors)[0];
+
+      if (primerError) {
+        showToast(primerError, 'error');
+        return;
       }
+
+      showToast(getApiErrorMessage(err, 'Error al crear la cuenta.'), 'error');
     } finally {
       setLoading(false);
     }
@@ -108,34 +113,66 @@ export default function Register() {
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
               Contraseña
             </label>
-            <input
-              type="password"
-              required
-              placeholder="••••••••"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 px-4 py-2.5 text-slate-900 shadow-sm focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
-            />
+            <div className="relative">
+              <input
+                type={showPassword ? 'text' : 'password'}
+                required
+                placeholder="••••••••"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="w-full rounded-lg border border-slate-300 px-4 py-2.5 pr-11 text-slate-900 shadow-sm focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
+                className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer text-slate-400 transition-colors hover:text-slate-700"
+              >
+                {showPassword ? (
+                  <EyeOff className="h-5 w-5" />
+                ) : (
+                  <Eye className="h-5 w-5" />
+                )}
+              </button>
+            </div>
           </div>
 
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
               Confirmar Contraseña
             </label>
-            <input
-              type="password"
-              required
-              placeholder="••••••••"
-              value={passwordConfirmation}
-              onChange={(e) => setPasswordConfirmation(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 px-4 py-2.5 text-slate-900 shadow-sm focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
-            />
+            <div className="relative">
+              <input
+                type={showConfirmPassword ? 'text' : 'password'}
+                required
+                placeholder="••••••••"
+                value={passwordConfirmation}
+                onChange={(e) => setPasswordConfirmation(e.target.value)}
+                className="w-full rounded-lg border border-slate-300 px-4 py-2.5 pr-11 text-slate-900 shadow-sm focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
+              />
+              <button
+                type="button"
+                onClick={() => setShowConfirmPassword((prev) => !prev)}
+                aria-label={
+                  showConfirmPassword
+                    ? 'Ocultar confirmación de contraseña'
+                    : 'Ver confirmación de contraseña'
+                }
+                className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer text-slate-400 transition-colors hover:text-slate-700"
+              >
+                {showConfirmPassword ? (
+                  <EyeOff className="h-5 w-5" />
+                ) : (
+                  <Eye className="h-5 w-5" />
+                )}
+              </button>
+            </div>
           </div>
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full mt-2 rounded-lg bg-slate-900 px-4 py-3 font-semibold text-white shadow-md hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900 disabled:opacity-50 transition-all"
+            className="w-full mt-2 cursor-pointer rounded-lg bg-slate-900 px-4 py-3 font-semibold text-white shadow-md hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900 disabled:opacity-50 transition-all"
           >
             {loading ? 'Registrando...' : 'Crear Cuenta'}
           </button>

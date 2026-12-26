@@ -22,6 +22,7 @@ import FormModal from '@/components/ui/FormModal';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import ImageUpload from '@/components/ui/ImageUpload';
 import { useToast } from '@/context/ToastContext';
+import { getApiErrorMessage, getValidationErrors } from '@/lib/api/errorHandler';
 
 export default function AdminProductos() {
   const [productos, setProductos] = useState<any[]>([]); 
@@ -60,7 +61,7 @@ export default function AdminProductos() {
       setProductos(prods);
       setCategorias(cats);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Error al cargar los datos.');
+      setError(getApiErrorMessage(e, 'Error al cargar los datos.'));
     } finally {
       setCargando(false);
     }
@@ -151,34 +152,15 @@ export default function AdminProductos() {
       await cargarDatos();
 
     } catch (err) {
-      if (axios.isAxiosError(err)) {
-        if (err.response?.status === 422) {
-          const erroresLaravel = err.response.data.errors;
-          const nuevosErrores: Record<string, string> = {};
-          Object.keys(erroresLaravel).forEach((campo) => {
-            nuevosErrores[campo] = erroresLaravel[campo][0];
-          });
-          setErroresForm(nuevosErrores);
-          showToast('Por favor corrige los errores resaltados en el formulario.', 'error');
-          return;
-        }
+      const validationErrors = getValidationErrors(err);
 
-        if (err.response?.status === 413) {
-          showToast('La imagen es demasiado pesada. Por favor sube un archivo más pequeño.', 'error');
-          return;
-        }
-
-        if (err.code === 'ERR_NETWORK' || err.message === 'Network Error') {
-          showToast('Error de red: El servidor rechazó la conexión o la imagen excede el límite del servidor.', 'error');
-          return;
-        }
-
-        const mensajeBackend = err.response?.data?.message;
-        showToast(mensajeBackend || `Error del servidor (${err.response?.status})`, 'error');
-        
-      } else {
-        showToast(err instanceof Error ? err.message : 'Error interno de la aplicación', 'error');
+      if (Object.keys(validationErrors).length > 0) {
+        setErroresForm(validationErrors);
+        showToast('Por favor corrige los errores resaltados en el formulario.', 'error');
+        return;
       }
+
+      showToast(getApiErrorMessage(err, 'Error al guardar el producto.'), 'error');
     } finally {
       setGuardando(false);
     }
@@ -193,7 +175,7 @@ export default function AdminProductos() {
       showToast('Producto eliminado (desactivado) correctamente', 'success');
       await cargarDatos();
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Error al eliminar', 'error');
+      showToast(getApiErrorMessage(err, 'Error al eliminar'), 'error');
     } finally {
       setEliminando(false);
     }
@@ -205,7 +187,7 @@ export default function AdminProductos() {
       showToast('Producto reactivado correctamente', 'success');
       await cargarDatos();
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Error al reactivar el producto', 'error');
+      showToast(getApiErrorMessage(err, 'Error al reactivar el producto.'), 'error');
     }
   }
 
